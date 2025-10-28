@@ -1,0 +1,114 @@
+// app.js
+
+// ===============================
+// IMPORTS
+// ===============================
+const mongoose = require('mongoose');
+
+// ===============================
+// DATABASE CONNECTION
+// ===============================
+mongoose.connect('mongodb://127.0.0.1:27017/ecommerceDB')
+  .then(() => console.log('✅ MongoDB connected successfully'))
+  .catch(err => console.error('❌ MongoDB connection failed:', err.message));
+
+// ===============================
+// SCHEMA DEFINITION (Nested Structure)
+// ===============================
+const variantSchema = new mongoose.Schema({
+  color: String,
+  size: String,
+  stock: Number
+});
+
+const productSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, 'Product name is required']
+  },
+  price: {
+    type: Number,
+    required: [true, 'Product price is required']
+  },
+  category: {
+    type: String,
+    required: [true, 'Product category is required']
+  },
+  variants: [variantSchema]  // nested array of documents
+});
+
+const Product = mongoose.model('Product', productSchema);
+
+// ===============================
+// MAIN EXECUTION LOGIC
+// ===============================
+async function runDemo() {
+  try {
+    // Clear old data for demo
+    await Product.deleteMany({});
+
+    // Insert sample products
+    await Product.insertMany([
+      {
+        name: 'T-Shirt',
+        price: 599,
+        category: 'Clothing',
+        variants: [
+          { color: 'Red', size: 'M', stock: 30 },
+          { color: 'Blue', size: 'L', stock: 15 }
+        ]
+      },
+      {
+        name: 'Sneakers',
+        price: 2999,
+        category: 'Footwear',
+        variants: [
+          { color: 'White', size: '8', stock: 20 },
+          { color: 'Black', size: '9', stock: 10 }
+        ]
+      },
+      {
+        name: 'Wrist Watch',
+        price: 1499,
+        category: 'Accessories',
+        variants: [
+          { color: 'Silver', size: 'Standard', stock: 25 },
+          { color: 'Black', size: 'Standard', stock: 12 }
+        ]
+      }
+    ]);
+
+    console.log('\n✅ Sample products inserted successfully.\n');
+
+    // ===============================
+    // QUERIES
+    // ===============================
+
+    // 1️⃣ Retrieve all products
+    const allProducts = await Product.find();
+    console.log('🛒 All Products:');
+    console.log(allProducts, '\n');
+
+    // 2️⃣ Filter products by category
+    const clothingProducts = await Product.find({ category: 'Clothing' });
+    console.log('👕 Products in "Clothing" category:');
+    console.log(clothingProducts, '\n');
+
+    // 3️⃣ Project specific variant details (only name and variants)
+    const variantDetails = await Product.find({}, { name: 1, variants: 1, _id: 0 });
+    console.log('🎨 Product Names with Variant Details:');
+    console.log(variantDetails, '\n');
+
+    // 4️⃣ Find product with specific variant condition (e.g., size "M")
+    const variantQuery = await Product.find({ 'variants.size': 'M' });
+    console.log('🔍 Products having variant with size "M":');
+    console.log(variantQuery, '\n');
+
+  } catch (error) {
+    console.error('❌ Error:', error.message);
+  } finally {
+    mongoose.connection.close();
+  }
+}
+
+runDemo();
